@@ -49,3 +49,42 @@ class BillsSink(Restaurant365Sink):
             batch_id = record.get("BatchId")
             return batch_id, True, state_updates
 
+class JournalEntriesSink(Restaurant365Sink):
+    """Restaurant365 target sink class."""
+    endpoint = "/JournalEntries"
+    name = "JournalEntries"
+
+    def prepare_payload(self, record):
+        lines_arr = []
+        line_items = self.parse_json(record.get("journalLines", []))
+        for line in line_items:
+            line_map = {
+                "JENumber": line.get("id"),
+                "JELocation": line.get("locationId"),
+                "Account": line.get("accountId"),
+                "Debit": line.get("amount"),
+                "Credit": line.get("amount"),
+                "DetailLocation": line.get("locationId"),
+                "Date": record.get("transactionDate")
+            }
+            line_map = self.clean_payload(line_map)
+            lines_arr.append(line_map)
+        return lines_arr
+
+    def preprocess_record(self, record: dict, context: dict) -> None:
+        journal_entries = self.prepare_payload(record)
+        mapping = {
+            "BatchId": record.get("id"),
+            "userId": self.config.get("username"),
+            "journalEntries": journal_entries
+        }
+        return mapping
+    
+    def upsert_record(self, record: dict, context: dict):
+        state_updates = dict()
+        if record:
+            journal_entry_response = self.request_api(
+                "POST", endpoint=self.endpoint, request_data=record
+            )
+            batch_id = record.get("BatchId")
+            return batch_id, True, state_updates

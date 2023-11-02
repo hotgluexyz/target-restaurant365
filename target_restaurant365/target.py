@@ -4,7 +4,8 @@ from singer_sdk.target_base import Target
 from singer_sdk import typing as th
 
 from target_restaurant365.sinks import (
-    BillsSink
+    BillsSink,
+    JournalEntriesSink
 )
 from target_hotglue.target import TargetHotglue
 
@@ -12,7 +13,7 @@ class TargetRestaurant365(TargetHotglue):
     """Sample target for Restaurant365."""
 
     name = "target-restaurant365"
-    SINK_TYPES = [BillsSink]
+    SINK_TYPES = [BillsSink, JournalEntriesSink]
     config_jsonschema = th.PropertiesList(
         th.Property(
             "base_url",
