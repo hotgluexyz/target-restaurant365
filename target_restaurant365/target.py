@@ -29,11 +29,6 @@ class TargetRestaurant365(TargetHotglue):
             "password",
             th.StringType,
         ),
-        th.Property(
-            "access_token",
-            th.StringType,
-            required=True
-        ),
     ).to_dict()
 
 if __name__ == "__main__":
