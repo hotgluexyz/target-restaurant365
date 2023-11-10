@@ -14,8 +14,23 @@ class Restaurant365Sink(HotglueSink):
     
     @property
     def authenticator(self):
-        token = self.config.get("access_token")
-        return f"{token}"
+        access_token = self.config.get("access_token")
+        if not access_token:
+            request_data = {"UserName": self._config.get("username"), "Password": self._config.get("password")}
+            token = requests.request("POST", f"{self.base_url}/Authenticate/JWT", params={"format": "json"}, data=request_data)
+            if token.status_code == 200:
+                access_token = token.json()["BearerToken"]
+            else:
+                raise Exception(token.text)
+            #write in config file
+            config_path = f"./config.json"
+            with open(config_path) as f:
+                config = json.load(f)
+            config["access_token"] = access_token
+            self._config["access_token"] = access_token
+            with open(config_path, "w") as outfile:
+                json.dump(config, outfile, indent=4)
+        return f"{access_token}"
 
     @property
     def http_headers(self):
