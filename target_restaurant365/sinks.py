@@ -56,14 +56,14 @@ class JournalEntriesSink(Restaurant365Sink):
 
     def prepare_payload(self, record):
         lines_arr = []
-        line_items = self.parse_json(record.get("journalLines", []))
+        line_items = self.parse_json(record.get("journalLines", record.get("lines")) or [])
         for line in line_items:
             line_map = {
                 "JENumber": line.get("id"),
                 "JELocation": line.get("locationId"),
-                "Account": line.get("accountId"),
-                "Debit": line.get("amount"),
-                "Credit": line.get("amount"),
+                "Account": line.get("accountId", line.get("accountNumber")),
+                "Debit": line.get("amount") if line.get("postingType") == "Debit" else None,
+                "Credit": line.get("amount") if line.get("postingType") == "Credit" else None,
                 "DetailLocation": line.get("locationId"),
                 "Date": record.get("transactionDate")
             }
@@ -83,8 +83,10 @@ class JournalEntriesSink(Restaurant365Sink):
     def upsert_record(self, record: dict, context: dict):
         state_updates = dict()
         if record:
+            batch_id = record.get("BatchId")
+            if not record.get("journalEntries"):
+                self.update_state({"error": f"skipping batch with id {batch_id}, you have to send at least one journal line"})
             journal_entry_response = self.request_api(
                 "POST", endpoint=self.endpoint, request_data=record
             )
-            batch_id = record.get("BatchId")
             return batch_id, True, state_updates
