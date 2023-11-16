@@ -4,31 +4,34 @@ from target_restaurant365.client import Restaurant365Sink
 
 class BillsSink(Restaurant365Sink):
     """Restaurant365 target sink class."""
-    endpoint = "/APInvoices"
+    endpoint = "/APInvoicesGL"
     name = "Bills"
 
     def prepare_payload(self, record):
         lines_arr = []
         payload = {
-            "Vendor_Name": record.get("vendorName"),
-            "Retailer_Store_Number": record.get("locationId"),
-            "Invoice_Date":  self.convert_datetime(record.get("issueDate")),
-            "Invoice_Due_Date":  self.convert_datetime(record.get("dueDate"))
+            "Type": "AP Invoice",
+            "Vendor": record.get("vendorName"),
+            "Date":  self.convert_datetime(record.get("issueDate")),
+            "GL_Date":  self.convert_datetime(record.get("issueDate")),
+            "Due_Date":  self.convert_datetime(record.get("dueDate")),
+            "Location": record.get("locationId"),
+            "Number": record.get("invoiceNumber"),
+
         }
         payload = self.clean_payload(payload)
         line_items = self.parse_json(record.get("lineItems", []))
         for line in line_items:
             line_map = {
-                "Invoice_Amount": line.get("totalPrice"),
-                "Product_Number": line.get("productId"),
-                "Quantity": line.get("quantity"),
-                "Invoice_Line_Item_Cost": line.get("unitPrice"),
-                "Product_Description": line.get("productName"),
-                "Invoice_Number": line.get("id")
+                "Amount": line.get("totalPrice"),
+                "Detail_Account": line.get("accountName"),
+                "Detail_Amount": line.get("totalPrice"),
+                "Detail_Comment": line.get("description"),
+                "Detail_Location": line.get("locationId"),
             }
             line_map = self.clean_payload(line_map)
-            payload.update(line_map)
-            lines_arr.append(payload)
+            line_map.update(payload)
+            lines_arr.append(line_map)
         return lines_arr
 
     def preprocess_record(self, record: dict, context: dict) -> None:
