@@ -17,13 +17,12 @@ class BillsSink(Restaurant365Sink):
             "Due_Date":  self.convert_datetime(record.get("dueDate")),
             "Location": record.get("locationId"),
             "Number": record.get("invoiceNumber"),
-
+            "Amount": record.get("totalAmount"),
         }
         payload = self.clean_payload(payload)
         line_items = self.parse_json(record.get("lineItems", []))
         for line in line_items:
             line_map = {
-                "Amount": line.get("totalPrice"),
                 "Detail_Account": line.get("accountName"),
                 "Detail_Amount": line.get("totalPrice"),
                 "Detail_Comment": line.get("description"),
