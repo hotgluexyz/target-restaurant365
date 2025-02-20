@@ -9,7 +9,9 @@ class Restaurant365Sink(HotglueSink):
 
     @property
     def base_url(self) -> str:
-        base_url = f"{self.config.get('base_url')}/APIv1"
+        base_url = self.config.get('base_url')
+        base_url = base_url.rstrip("/")
+        base_url = f"{base_url}/APIv1"
         return base_url
     
     @property
