@@ -73,3 +73,34 @@ class Restaurant365Sink(HotglueSink):
             except:
                 msg = self.response_error_message(response)
             raise FatalAPIError(msg)
+
+    @backoff.on_exception(
+        backoff.expo,
+        (RetriableAPIError, requests.exceptions.Timeout),
+        max_tries=5,
+        factor=2,
+    )
+    def _request(
+        self, http_method, endpoint, params={}, request_data=None, headers={}
+    ) -> requests.PreparedRequest:
+        """Prepare a request object."""
+        url = self.url(endpoint)
+        headers.update(self.default_headers)
+        headers.update({"Content-Type": "application/json"})
+        params.update(self.params)
+        data = (
+            json.dumps(request_data, cls=HGJSONEncoder)
+            if request_data
+            else None
+        )
+
+        response = requests.request(
+            method=http_method,
+            url=url,
+            params=params,
+            headers=headers,
+            data=data,
+            timeout=60
+        )
+        self.validate_response(response)
+        return response
