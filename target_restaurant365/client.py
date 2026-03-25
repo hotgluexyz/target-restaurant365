@@ -4,6 +4,8 @@ import json
 import ast
 import requests
 from singer_sdk.exceptions import FatalAPIError, RetriableAPIError
+import backoff
+from target_hotglue.common import HGJSONEncoder
 
 class Restaurant365Sink(HotglueSink):
 
