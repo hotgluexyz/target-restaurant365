@@ -37,9 +37,12 @@ class BillsSink(Restaurant365Sink):
         apInvoices = self.prepare_payload(record)
         mapping = {
             "BatchId": record.get("invoiceNumber"),
-            "userId": self.config.get("username"),
+            "userId": self.api_username,
             "apInvoices": apInvoices
         }
+        # Keep the source ID so the job snapshot links it to the R365 invoice.
+        if record.get("externalId"):
+            mapping["externalId"] = record["externalId"]
         return mapping
     
     def upsert_record(self, record: dict, context: dict):
@@ -77,7 +80,7 @@ class JournalEntriesSink(Restaurant365Sink):
         journal_entries = self.prepare_payload(record)
         mapping = {
             "BatchId": record.get("id"),
-            "userId": self.config.get("username"),
+            "userId": self.api_username,
             "journalEntries": journal_entries
         }
         return mapping

@@ -18,7 +18,11 @@ class TargetRestaurant365(TargetHotglue):
         th.Property(
             "base_url",
             th.StringType,
-            required=True
+            description="Defaults to https://{store_name}.restaurant365.com",
+        ),
+        th.Property(
+            "store_name",
+            th.StringType,
         ),
         th.Property(
             "username",
@@ -27,6 +31,15 @@ class TargetRestaurant365(TargetHotglue):
         ),
         th.Property(
             "password",
+            th.StringType,
+        ),
+        th.Property(
+            "api_username",
+            th.StringType,
+            description="R365 API login, when it differs from the OData login in username",
+        ),
+        th.Property(
+            "api_password",
             th.StringType,
         ),
     ).to_dict()
