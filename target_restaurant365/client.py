@@ -11,21 +11,29 @@ class Restaurant365Sink(HotglueSink):
 
     @property
     def base_url(self) -> str:
-        base_url = self.config.get('base_url')
+        base_url = self.config.get('base_url') or f"https://{self.config['store_name']}.restaurant365.com"
         base_url = base_url.rstrip("/")
         base_url = f"{base_url}/APIv1"
         return base_url
     
     @property
+    def api_username(self):
+        # The R365 API can need a different login than the OData one the tap uses.
+        return self.config.get("api_username") or self.config.get("username")
+
+    @property
     def authenticator(self):
         access_token = self.config.get("access_token")
         if not access_token:
-            request_data = {"UserName": self._config.get("username"), "Password": self._config.get("password")}
+            request_data = {
+                "UserName": self.api_username,
+                "Password": self._config.get("api_password") or self._config.get("password"),
+            }
             token = requests.request("POST", f"{self.base_url}/Authenticate/JWT", params={"format": "json"}, data=request_data)
-            if token.status_code == 200:
-                access_token = token.json()["BearerToken"]
-            else:
-                raise Exception(token.text)
+            access_token = token.json().get("BearerToken") if token.status_code == 200 else None
+            if not access_token:
+                # A login without R365 API access gets a 200 with no token.
+                raise Exception(f"R365 API login returned no bearer token: {token.text}")
             #write in config file
             config_path = f"./config.json"
             with open(config_path) as f:
