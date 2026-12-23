@@ -11,7 +11,11 @@ class Restaurant365Sink(HotglueSink):
 
     @property
     def base_url(self) -> str:
-        base_url = self.config.get('base_url') or f"https://{self.config['store_name']}.restaurant365.com"
+        base_url = self.config.get('base_url')
+        if not base_url:
+            if not self.config.get('store_name'):
+                raise ValueError("Set base_url or store_name in the config")
+            base_url = f"https://{self.config['store_name']}.restaurant365.com"
         base_url = base_url.rstrip("/")
         base_url = f"{base_url}/APIv1"
         return base_url
