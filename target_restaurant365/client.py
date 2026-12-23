@@ -27,7 +27,10 @@ class Restaurant365Sink(HotglueSink):
 
     @property
     def authenticator(self):
-        access_token = self.config.get("access_token")
+        # A cached token is only reused for the login that obtained it.
+        access_token = None
+        if self.config.get("access_token_username") == self.api_username:
+            access_token = self.config.get("access_token")
         if not access_token:
             request_data = {
                 "UserName": self.api_username,
@@ -42,8 +45,9 @@ class Restaurant365Sink(HotglueSink):
             config_path = f"./config.json"
             with open(config_path) as f:
                 config = json.load(f)
-            config["access_token"] = access_token
-            self._config["access_token"] = access_token
+            for target in (config, self._config):
+                target["access_token"] = access_token
+                target["access_token_username"] = self.api_username
             with open(config_path, "w") as outfile:
                 json.dump(config, outfile, indent=4)
         return f"{access_token}"
